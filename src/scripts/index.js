@@ -11,7 +11,6 @@ import {
   changeLikeCardStatus,
 } from "./components/api.js";
 
-// Настройки модуля валидации
 const validationSettings = {
   formSelector: ".popup__form",
   inputSelector: ".popup__input",
@@ -23,51 +22,48 @@ const validationSettings = {
 
 enableValidation(validationSettings);
 
-// Контейнер для карточек
 const cardsContainer = document.querySelector(".places__list");
 
-// Попап и форма редактирования профиля
 const editProfilePopup = document.querySelector(".popup_type_edit");
 const editProfileForm = editProfilePopup.querySelector(".popup__form");
 const nameInput = editProfileForm.querySelector(".popup__input_type_name");
 const aboutInput = editProfileForm.querySelector(".popup__input_type_description");
 
-// Попап и форма добавления карточки
 const newCardPopup = document.querySelector(".popup_type_new-card");
 const newCardForm = newCardPopup.querySelector(".popup__form");
 const cardNameInput = newCardForm.querySelector(".popup__input_type_card-name");
 const cardLinkInput = newCardForm.querySelector(".popup__input_type_url");
 
-// Попап просмотра изображения
 const previewPopup = document.querySelector(".popup_type_image");
 const previewImage = previewPopup.querySelector(".popup__image");
 const previewCaption = previewPopup.querySelector(".popup__caption");
 
-// Попап со статистикой карточки
 const cardStatsPopup = document.querySelector(".popup_type_info");
 const cardStatsTitle = cardStatsPopup.querySelector(".popup__title");
 const cardStatsInfoList = cardStatsPopup.querySelector(".popup__info");
 const cardStatsLikesLabel = cardStatsPopup.querySelector(".popup__text");
 const cardStatsUserList = cardStatsPopup.querySelector(".popup__list");
 
-// Кнопки открытия попапов
+// ----- НОВЫЙ ПОПАП ПОДТВЕРЖДЕНИЯ УДАЛЕНИЯ -----
+const removeCardPopup = document.querySelector(".popup_type_remove-card");
+const removeCardForm = removeCardPopup.querySelector(".popup__form");
+
 const editProfileButton = document.querySelector(".profile__edit-button");
 const addCardButton = document.querySelector(".profile__add-button");
 
-// Элементы профиля на странице
 const profileName = document.querySelector(".profile__title");
 const profileAbout = document.querySelector(".profile__description");
 const profileAvatar = document.querySelector(".profile__image");
 
-// Попап и форма редактирования аватара
 const editAvatarPopup = document.querySelector(".popup_type_edit-avatar");
 const editAvatarForm = editAvatarPopup.querySelector(".popup__form");
 const avatarLinkInput = editAvatarForm.querySelector(".popup__input");
 
-// Идентификатор текущего пользователя
 let userId = null;
 
-// Переключает текст кнопки на время выполнения запроса
+// Переменные для удаления
+let cardToDelete = null;   // { cardElement, cardId }
+
 function setButtonLoadingState(buttonElement, loadingText) {
   const initialText = buttonElement.textContent;
   buttonElement.textContent = loadingText;
@@ -76,7 +72,6 @@ function setButtonLoadingState(buttonElement, loadingText) {
   };
 }
 
-// Форматирует дату создания карточки для отображения
 function formatCardDate(dateString) {
   const date = new Date(dateString);
   return date.toLocaleDateString("ru-RU", {
@@ -86,7 +81,6 @@ function formatCardDate(dateString) {
   });
 }
 
-// Создаёт строку статистики из темплейта
 function buildStatRow(term, description) {
   const template = document.getElementById("popup-info-definition-template");
   const row = template.content.cloneNode(true);
@@ -95,7 +89,6 @@ function buildStatRow(term, description) {
   return row;
 }
 
-// Создаёт элемент списка пользователей из темплейта
 function buildUserPreview(userName) {
   const template = document.getElementById("popup-info-user-preview-template");
   const item = template.content.cloneNode(true);
@@ -103,16 +96,16 @@ function buildUserPreview(userName) {
   return item;
 }
 
-// Закрытие попапа с очисткой формы
 function closePopupWithReset(popupElement, formElement = null) {
   if (formElement) {
     formElement.reset();
     clearValidation(formElement, validationSettings);
   }
-  closeModalWindow(popupElement);
+
+
+closeModalWindow(popupElement);
 }
 
-// Открытие попапа с подстановкой значений
 function openEditProfilePopup() {
   nameInput.value = profileName.textContent;
   aboutInput.value = profileAbout.textContent;
@@ -120,19 +113,16 @@ function openEditProfilePopup() {
   openModalWindow(editProfilePopup);
 }
 
-// Открытие попапа добавления карточки
 function openAddCardPopup() {
   clearValidation(newCardForm, validationSettings);
   openModalWindow(newCardPopup);
 }
 
-// Открытие попапа редактирования аватара
 function openEditAvatarPopup() {
   clearValidation(editAvatarForm, validationSettings);
   openModalWindow(editAvatarPopup);
 }
 
-// Открытие попапа с информацией о карточке
 function openCardStatsPopup(cardData) {
   cardStatsTitle.textContent = cardData.name;
   cardStatsInfoList.innerHTML = "";
@@ -145,7 +135,8 @@ function openCardStatsPopup(cardData) {
     buildStatRow("Количество лайков:", String(cardData.likes.length))
   );
 
-  cardStatsLikesLabel.textContent = "Лайкнули :";
+  // ИСПРАВЛЕНО: убран лишний пробел
+  cardStatsLikesLabel.textContent = "Лайкнули:";
 
   cardData.likes.forEach((user) => {
     cardStatsUserList.append(buildUserPreview(user.name));
@@ -154,7 +145,6 @@ function openCardStatsPopup(cardData) {
   openModalWindow(cardStatsPopup);
 }
 
-// Обработчик клика по картинке карточки
 function handleCardImageClick({ name, link }) {
   previewImage.src = link;
   previewImage.alt = name;
@@ -162,7 +152,6 @@ function handleCardImageClick({ name, link }) {
   openModalWindow(previewPopup);
 }
 
-// Обработчик клика по лайку
 function handleLikeButtonClick(cardElement, cardId) {
   const likeButton = cardElement.querySelector(".card__like-button");
   const isLiked = likeButton.classList.contains("card__like-button_is-active");
@@ -174,7 +163,6 @@ function handleLikeButtonClick(cardElement, cardId) {
     .catch((err) => console.log(err));
 }
 
-// Обработчик клика по кнопке информации
 function handleInfoButtonClick(cardId) {
   getCardList()
     .then((cards) => {
@@ -186,26 +174,40 @@ function handleInfoButtonClick(cardId) {
     .catch((err) => console.log(err));
 }
 
-// Создание карточки с обработчиками
 function buildCard(cardData) {
   return createCardElement(cardData, userId, {
     onPreviewPicture: handleCardImageClick,
     onLikeClick: handleLikeButtonClick,
-    onDeleteClick: handleDeleteButtonClick,
+    onDeleteClick: handleDeleteButtonClick,   // теперь открывает попап подтверждения
     onInfoClick: handleInfoButtonClick,
   });
 }
 
-// Обработчик удаления карточки
+// ------------------ НОВЫЙ ОБРАБОТЧИК УДАЛЕНИЯ ------------------
 function handleDeleteButtonClick(cardElement, cardId) {
-  deleteCardFromServer(cardId)
-    .then(() => {
-      deleteCardElement(cardElement);
-    })
-    .catch((err) => console.log(err));
+  cardToDelete = { cardElement, cardId };
+  openModalWindow(removeCardPopup);  // открываем попап подтверждения
 }
 
-// Сохранение профиля
+// Обработчик подтверждения удаления (сабмит формы попапа)
+function handleRemoveCardSubmit(evt) {
+  evt.preventDefault();
+  if (!cardToDelete) return;
+
+  const submitButton = removeCardForm.querySelector(".popup__button");
+  const restoreButton = setButtonLoadingState(submitButton, "Удаление...");
+
+  deleteCardFromServer(cardToDelete.cardId)
+    .then(() => {
+      deleteCardElement(cardToDelete.cardElement);
+      closeModalWindow(removeCardPopup);
+      cardToDelete = null;
+    })
+    .catch((err) => console.log(err))
+    .finally(restoreButton);
+}
+// -------------------------------------------------------------
+
 function handleEditProfileSubmit(evt) {
   evt.preventDefault();
   const submitButton = editProfileForm.querySelector(".popup__button");
@@ -224,14 +226,16 @@ function handleEditProfileSubmit(evt) {
     .finally(restoreButton);
 }
 
-// Сохранение аватара
 function handleEditAvatarSubmit(evt) {
   evt.preventDefault();
   const submitButton = editAvatarForm.querySelector(".popup__button");
   const restoreButton = setButtonLoadingState(submitButton, "Сохранение...");
 
   setUserAvatar(avatarLinkInput.value)
-    .then((userData) => {
+    .then((userData) =>
+
+
+{
       profileAvatar.style.backgroundImage = `url(${userData.avatar})`;
       closePopupWithReset(editAvatarPopup, editAvatarForm);
     })
@@ -239,7 +243,6 @@ function handleEditAvatarSubmit(evt) {
     .finally(restoreButton);
 }
 
-// Создание новой карточки
 function handleNewCardSubmit(evt) {
   evt.preventDefault();
   const submitButton = newCardForm.querySelector(".popup__button");
@@ -257,17 +260,15 @@ function handleNewCardSubmit(evt) {
     .finally(restoreButton);
 }
 
-// Подписки на отправку форм
 editProfileForm.addEventListener("submit", handleEditProfileSubmit);
 newCardForm.addEventListener("submit", handleNewCardSubmit);
 editAvatarForm.addEventListener("submit", handleEditAvatarSubmit);
+removeCardForm.addEventListener("submit", handleRemoveCardSubmit);  // добавляем слушатель
 
-// Открытие попапов
 editProfileButton.addEventListener("click", openEditProfilePopup);
 addCardButton.addEventListener("click", openAddCardPopup);
 profileAvatar.addEventListener("click", openEditAvatarPopup);
 
-// Первичная загрузка данных
 Promise.all([getCardList(), getUserInfo()])
   .then(([cards, userData]) => {
     userId = userData._id;
@@ -282,7 +283,6 @@ Promise.all([getCardList(), getUserInfo()])
   })
   .catch((err) => console.log(err));
 
-// Закрытие всех попапов
 document.querySelectorAll(".popup").forEach((popup) => {
   setCloseModalWindowEventListeners(popup);
 });
