@@ -44,7 +44,6 @@ const cardStatsInfoList = cardStatsPopup.querySelector(".popup__info");
 const cardStatsLikesLabel = cardStatsPopup.querySelector(".popup__text");
 const cardStatsUserList = cardStatsPopup.querySelector(".popup__list");
 
-// ----- НОВЫЙ ПОПАП ПОДТВЕРЖДЕНИЯ УДАЛЕНИЯ -----
 const removeCardPopup = document.querySelector(".popup_type_remove-card");
 const removeCardForm = removeCardPopup.querySelector(".popup__form");
 
@@ -60,9 +59,7 @@ const editAvatarForm = editAvatarPopup.querySelector(".popup__form");
 const avatarLinkInput = editAvatarForm.querySelector(".popup__input");
 
 let userId = null;
-
-// Переменные для удаления
-let cardToDelete = null;   // { cardElement, cardId }
+let cardToDelete = null;
 
 function setButtonLoadingState(buttonElement, loadingText) {
   const initialText = buttonElement.textContent;
@@ -101,9 +98,7 @@ function closePopupWithReset(popupElement, formElement = null) {
     formElement.reset();
     clearValidation(formElement, validationSettings);
   }
-
-
-closeModalWindow(popupElement);
+  closeModalWindow(popupElement);
 }
 
 function openEditProfilePopup() {
@@ -123,26 +118,35 @@ function openEditAvatarPopup() {
   openModalWindow(editAvatarPopup);
 }
 
-function openCardStatsPopup(cardData) {
-  cardStatsTitle.textContent = cardData.name;
-  cardStatsInfoList.innerHTML = "";
-  cardStatsUserList.innerHTML = "";
+function handleLogoClick(cardId) {
+  getCardList()
+    .then((cards) => {
+      const cardData = cards.find((card) => card._id === cardId);
+      if (!cardData) {
+        return;
+      }
+      
+      cardStatsTitle.textContent = "Информация о карточке";
+      
+      cardStatsInfoList.innerHTML = "";
+      cardStatsUserList.innerHTML = "";
 
-  cardStatsInfoList.append(
-    buildStatRow("Описание:", cardData.name),
-    buildStatRow("Дата создания:", formatCardDate(cardData.createdAt)),
-    buildStatRow("Владелец:", cardData.owner.name),
-    buildStatRow("Количество лайков:", String(cardData.likes.length))
-  );
+      cardStatsInfoList.append(
+        buildStatRow("Описание:", cardData.name),
+        buildStatRow("Дата создания:", formatCardDate(cardData.createdAt)),
+        buildStatRow("Владелец:", cardData.owner.name),
+        buildStatRow("Количество лайков:", String(cardData.likes.length))
+      );
 
-  // ИСПРАВЛЕНО: убран лишний пробел
-  cardStatsLikesLabel.textContent = "Лайкнули:";
+      cardStatsLikesLabel.textContent = "Лайкнули:";
 
-  cardData.likes.forEach((user) => {
-    cardStatsUserList.append(buildUserPreview(user.name));
-  });
-
-  openModalWindow(cardStatsPopup);
+      cardData.likes.forEach((user) => {
+        cardStatsUserList.append(buildUserPreview(user.name));
+      });
+      
+      openModalWindow(cardStatsPopup);
+    })
+    .catch((err) => console.log(err));
 }
 
 function handleCardImageClick({ name, link }) {
@@ -152,24 +156,10 @@ function handleCardImageClick({ name, link }) {
   openModalWindow(previewPopup);
 }
 
-function handleLikeButtonClick(cardElement, cardId) {
-  const likeButton = cardElement.querySelector(".card__like-button");
-  const isLiked = likeButton.classList.contains("card__like-button_is-active");
-
+function handleLikeButtonClick(cardElement, cardId, isLiked) {
   changeLikeCardStatus(cardId, isLiked)
     .then((updatedCard) => {
       updateLikeState(cardElement, !isLiked, updatedCard.likes.length);
-    })
-    .catch((err) => console.log(err));
-}
-
-function handleInfoButtonClick(cardId) {
-  getCardList()
-    .then((cards) => {
-      const cardData = cards.find((card) => card._id === cardId);
-      if (cardData) {
-        openCardStatsPopup(cardData);
-      }
     })
     .catch((err) => console.log(err));
 }
@@ -178,18 +168,16 @@ function buildCard(cardData) {
   return createCardElement(cardData, userId, {
     onPreviewPicture: handleCardImageClick,
     onLikeClick: handleLikeButtonClick,
-    onDeleteClick: handleDeleteButtonClick,   // теперь открывает попап подтверждения
-    onInfoClick: handleInfoButtonClick,
+    onDeleteClick: handleDeleteButtonClick,
+    onInfoClick: handleLogoClick,
   });
 }
 
-// ------------------ НОВЫЙ ОБРАБОТЧИК УДАЛЕНИЯ ------------------
 function handleDeleteButtonClick(cardElement, cardId) {
   cardToDelete = { cardElement, cardId };
-  openModalWindow(removeCardPopup);  // открываем попап подтверждения
+  openModalWindow(removeCardPopup);
 }
 
-// Обработчик подтверждения удаления (сабмит формы попапа)
 function handleRemoveCardSubmit(evt) {
   evt.preventDefault();
   if (!cardToDelete) return;
@@ -206,7 +194,6 @@ function handleRemoveCardSubmit(evt) {
     .catch((err) => console.log(err))
     .finally(restoreButton);
 }
-// -------------------------------------------------------------
 
 function handleEditProfileSubmit(evt) {
   evt.preventDefault();
@@ -232,10 +219,7 @@ function handleEditAvatarSubmit(evt) {
   const restoreButton = setButtonLoadingState(submitButton, "Сохранение...");
 
   setUserAvatar(avatarLinkInput.value)
-    .then((userData) =>
-
-
-{
+    .then((userData) => {
       profileAvatar.style.backgroundImage = `url(${userData.avatar})`;
       closePopupWithReset(editAvatarPopup, editAvatarForm);
     })
@@ -263,7 +247,7 @@ function handleNewCardSubmit(evt) {
 editProfileForm.addEventListener("submit", handleEditProfileSubmit);
 newCardForm.addEventListener("submit", handleNewCardSubmit);
 editAvatarForm.addEventListener("submit", handleEditAvatarSubmit);
-removeCardForm.addEventListener("submit", handleRemoveCardSubmit);  // добавляем слушатель
+removeCardForm.addEventListener("submit", handleRemoveCardSubmit);
 
 editProfileButton.addEventListener("click", openEditProfilePopup);
 addCardButton.addEventListener("click", openAddCardPopup);

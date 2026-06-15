@@ -1,7 +1,6 @@
 const CARD_TEMPLATE_ID = "card-template";
 const LIKE_ACTIVE_CLASS = "card__like-button_is-active";
 
-// Клонирует разметку карточки из темплейта
 function getCardTemplate() {
   return document
     .getElementById(CARD_TEMPLATE_ID)
@@ -9,12 +8,10 @@ function getCardTemplate() {
     .cloneNode(true);
 }
 
-// Удаляет карточку со страницы
 export function deleteCardElement(cardElement) {
   cardElement.remove();
 }
 
-// Обновляет вид кнопки лайка и счётчик лайков
 export function updateLikeState(cardElement, isLiked, likesCount) {
   const likeButton = cardElement.querySelector(".card__like-button");
   const likeCounter = cardElement.querySelector(".card__like-count");
@@ -26,7 +23,6 @@ export function updateLikeState(cardElement, isLiked, likesCount) {
   }
 }
 
-// Устанавливает обработчики на карточку
 function setCardEventListeners(cardElement, cardId, handlers) {
   const { onPreviewPicture, onLikeClick, onDeleteClick, onInfoClick } = handlers;
   
@@ -36,7 +32,10 @@ function setCardEventListeners(cardElement, cardId, handlers) {
   const infoButton = cardElement.querySelector(".card__control-button_type_info");
 
   if (onLikeClick) {
-    likeButton.addEventListener("click", () => onLikeClick(cardElement, cardId));
+    likeButton.addEventListener("click", () => {
+      const isLiked = likeButton.classList.contains(LIKE_ACTIVE_CLASS);
+      onLikeClick(cardElement, cardId, isLiked);
+    });
   }
 
   if (onDeleteClick && deleteButton) {
@@ -55,24 +54,20 @@ function setCardEventListeners(cardElement, cardId, handlers) {
   }
 }
 
-// Устанавливает содержимое карточки
 function setCardContent(cardElement, cardData, userId) {
   const cardImage = cardElement.querySelector(".card__image");
   const cardTitle = cardElement.querySelector(".card__title");
   const likeButton = cardElement.querySelector(".card__like-button");
-  const likeCounter = cardElement.querySelector(".card__like-count");
   const deleteButton = cardElement.querySelector(".card__control-button_type_delete");
 
   cardImage.src = cardData.link;
   cardImage.alt = cardData.name;
   cardTitle.textContent = cardData.name;
 
-  if (likeCounter) {
-    likeCounter.textContent = cardData.likes.length;
-  }
-
   const isOwnLike = cardData.likes.some((user) => user._id === userId);
-  likeButton.classList.toggle(LIKE_ACTIVE_CLASS, isOwnLike);
+  const likesCount = cardData.likes.length;
+  
+  updateLikeState(cardElement, isOwnLike, likesCount);
 
   const isOwnCard = cardData.owner._id === userId;
   if (!isOwnCard && deleteButton) {
@@ -80,7 +75,6 @@ function setCardContent(cardElement, cardData, userId) {
   }
 }
 
-// Собирает DOM-элемент карточки на основе данных карточки
 export function createCardElement(cardData, userId, handlers) {
   const cardElement = getCardTemplate();
   
